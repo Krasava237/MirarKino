@@ -1,7 +1,7 @@
 // src/components/SearchBar.jsx (если существует)
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { suggestMovies, searchMovies } from '../services/api';
+import { suggestMovies } from '../services/api';
 
 const SearchBar = () => {
   const [query, setQuery] = useState('');
