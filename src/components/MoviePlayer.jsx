@@ -1,9 +1,14 @@
 import React, { useEffect, useRef } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { recordWatch } from '../services/api';
 
 const MoviePlayer = ({ movie, onClose }) => {
+  const { user } = useAuth();
   const playerRef = useRef(null);
+  const watchRecordedRef = useRef(false);
 
   useEffect(() => {
+    watchRecordedRef.current = false;
     if (movie) {
       document.body.style.overflow = 'hidden';
     }
@@ -13,6 +18,12 @@ const MoviePlayer = ({ movie, onClose }) => {
   }, [movie]);
 
   const handleClose = () => {
+    if (user && movie?.id && !watchRecordedRef.current) {
+      watchRecordedRef.current = true;
+      recordWatch(movie.id).catch((error) => {
+        console.error('Failed to record movie watch:', error);
+      });
+    }
     if (onClose) onClose();
   };
 
@@ -146,7 +157,12 @@ const MoviePlayer = ({ movie, onClose }) => {
       </style>
       
       <div style={overlayStyle} onClick={handleOverlayClick}>
-        <button style={closeButtonStyle} onClick={handleClose}>
+        <button
+          type="button"
+          style={closeButtonStyle}
+          onClick={handleClose}
+          aria-label="Закрыть плеер"
+        >
           ✕
         </button>
         

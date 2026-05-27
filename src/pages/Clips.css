@@ -91,11 +91,17 @@
   transition: 0.2s;
   margin-top: 0.5rem;
   cursor: pointer;
+  font-family: inherit;
 }
 
 .clip-movie-link:hover {
   background: #8b1e1e;
   color: #f0e0e0;
+}
+
+.clip-movie-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .clip-actions {
@@ -120,6 +126,8 @@
   font-size: 1.5rem;
   cursor: pointer;
   transition: 0.2s;
+  font-family: inherit;
+  padding: 0;
 }
 
 .action-btn:hover {
@@ -191,4 +199,18 @@
 
 .retry-button:hover {
   background: #a83232;
+}
+
+.clip-inline-error {
+  position: fixed;
+  left: 50%;
+  top: 105px;
+  transform: translateX(-50%);
+  z-index: 20;
+  background: #2c1414;
+  border: 1px solid #8b1e1e;
+  border-radius: 40px;
+  color: #f3b3b3;
+  padding: 0.6rem 1.2rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }

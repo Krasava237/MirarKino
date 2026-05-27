@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import hashlib
 import mimetypes
 import os
@@ -152,16 +152,27 @@ def register_routes(app):
         if error:
             return error
 
-        if not db.session.get(Movie, movie_id):
+        movie = db.session.get(Movie, movie_id)
+        if not movie:
             return jsonify({"error": "Фильм не найден"}), 404
 
         data = request.get_json(silent=True) or {}
-        watch_history = WatchHistory(
-            user_id=user_id,
-            movie_id=movie_id,
-            watch_duration=data.get("watch_duration", 0),
-        )
-        db.session.add(watch_history)
+        watch_duration = data.get("watch_duration", 0)
+        watch_history = WatchHistory.query.filter_by(user_id=user_id, movie_id=movie_id).first()
+
+        if watch_history:
+            watch_history.watched_at = datetime.now(timezone.utc)
+            watch_history.watch_duration = max(watch_history.watch_duration or 0, watch_duration)
+        else:
+            db.session.add(
+                WatchHistory(
+                    user_id=user_id,
+                    movie_id=movie_id,
+                    watch_duration=watch_duration,
+                )
+            )
+
+        movie.views = (movie.views or 0) + 1
         db.session.commit()
         return jsonify({"success": True})
 
@@ -276,14 +287,38 @@ def register_routes(app):
 
             file_format = filename.rsplit(".", 1)[-1].lower()
             title = filename.rsplit(".", 1)[0].replace("_", " ").replace("-", " ").title()
+            clip_id = len(clips) + 1
+            movie_id = None
+            description = None
+            movie_payload = None
+            likes = 0
+
+            if filename.lower() == "clip1.webm":
+                clip = db.session.get(Clip, 1)
+                if clip:
+                    clip_id = clip.id
+                    movie_id = clip.movie_id
+                    likes = clip.likes or 0
+                    if clip.movie:
+                        movie_payload = clip.movie.to_dict()
+                        title = clip.movie.title
+                        description = clip.movie.description
+                    else:
+                        title = clip.title
+                        description = clip.description
+
             clips.append(
                 {
-                    "id": len(clips) + 1,
+                    "id": clip_id,
                     "filename": filename,
                     "url": f"/videos/{filename}",
                     "size_mb": round(os.path.getsize(file_path) / (1024 * 1024), 2),
                     "title": title,
+                    "description": description,
                     "format": file_format,
+                    "movie_id": movie_id,
+                    "movie": movie_payload,
+                    "likes": likes,
                 }
             )
 
@@ -366,7 +401,12 @@ def register_routes(app):
         if error:
             return error
 
-        watch_count = WatchHistory.query.filter_by(user_id=user_id).count()
+        watch_count = (
+            db.session.query(func.count(func.distinct(WatchHistory.movie_id)))
+            .filter(WatchHistory.user_id == user_id)
+            .scalar()
+            or 0
+        )
         saved_count = SavedMovie.query.filter_by(user_id=user_id).count()
         liked_count = LikedClip.query.filter_by(user_id=user_id).count()
 
